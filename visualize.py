@@ -42,15 +42,15 @@ def export_gif(frames, faulty, cm_history, path: str, fps: int = 1):
     def changed_agents(prev: Dict[int, Tuple[int,int]], cur: Dict[int, Tuple[int,int]]):
         return [a for a in cur if a in prev and prev[a] != cur[a]]
 
-    # 先用原 cm_history 作为基线
+    # Use the original cm_history as the baseline
     display_cm = [cm_history[i] if i < len(cm_history) else float('nan')
                   for i in range(len(frames))]
 
-    # 扫描全程，识别“单个健康机”的连续 run，并应用“端点更新、中间冻结”
+    # Scan the entire process, identify consecutive runs of a single healthy agent, and apply "endpoint update, intermediate freeze"
     t = 1
     while t < len(frames):
         ch = changed_agents(frames[t-1], frames[t])
-        if len(ch) == 1 and ch[0] not in faulty:  # 单个健康机在动 → 一个 run 的开始
+        if len(ch) == 1 and ch[0] not in faulty:  # A single healthy agent is moving → the start of a run
             mover = ch[0]
             S = t
             j = t
@@ -60,19 +60,19 @@ def export_gif(frames, faulty, cm_history, path: str, fps: int = 1):
                     j += 1
                 else:
                     break
-            E = j  # run 结束（就位的那一帧）
+            E = j  # run ends (the frame where the agent is in position)
 
-            # 端点更新、中间冻结
-            if S < len(cm_history): display_cm[S] = cm_history[S]   # 拆开帧
-            for k in range(S+1, E):                                  # 中间帧全部冻结为拆开帧的 CM
+            # Endpoint update, intermediate freeze
+            if S < len(cm_history): display_cm[S] = cm_history[S]   # The frame when the agent leaves its original position
+            for k in range(S+1, E):                                 # All intermediate frames are frozen to the CM value of the frame when the agent leaves its original position
                 display_cm[k] = display_cm[S]
-            if E < len(cm_history): display_cm[E] = cm_history[E]    # 就位帧
+            if E < len(cm_history): display_cm[E] = cm_history[E]   # The frame where the agent is in position
 
             t = E + 1
         else:
             t += 1
 
-    # 正常绘图（仅标题改用 display_cm）
+    # Normal plotting (only the title uses display_cm)
     def draw(i):
         ax.clear()
         p = frames[i]

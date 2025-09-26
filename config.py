@@ -51,7 +51,7 @@ SCENARIOS: Dict[str, Dict[str, object]] = {
         "TARGET_FAULT_CENTERS": {2: (0, 1), 6: (0, 0)},
     },
 
-    # Case 4：3x3 空心 2 faults
+    # Case 4：3x3 hollow 2 faults
     "3x3_hollow_2f": {
         "INIT": {
             1: (-1, 1), 2: (0, 1), 3: (1, 1),
@@ -69,7 +69,7 @@ SCENARIOS: Dict[str, Dict[str, object]] = {
 
     }
 
-# 预声明（占位默认值）
+# Pre-declaration (placeholder default values)
 INIT: Dict[int, Coord] = {}
 FAULTY: Set[int] = set()
 TARGET_GEOMETRY: Set[Coord] = set()

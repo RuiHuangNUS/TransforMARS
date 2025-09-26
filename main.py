@@ -9,8 +9,8 @@ config.FAULTY = cfg["FAULTY"]
 config.TARGET_GEOMETRY = cfg["TARGET_GEOMETRY"]
 config.TARGET_FAULT_CENTERS = cfg["TARGET_FAULT_CENTERS"]
 
-ROOT = Path(__file__).resolve().parent         # 当前文件所在目录
-OUTDIR = ROOT / "output"                       # 项目里的 output 子目录
+ROOT = Path(__file__).resolve().parent         # The directory where the current file is located
+OUTDIR = ROOT / "output"                       # The output subdirectory in the project
 OUTDIR.mkdir(parents=True, exist_ok=True)
 def P(name: str) -> str:
     return str(OUTDIR / name)

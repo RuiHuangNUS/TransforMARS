@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 通用原语：网格/路径/三联体/CM/一步移动/清障
+# General primitives: grid/path/triad/CM/one-step move/obstacle clearing
 from typing import Dict, Tuple, List, Set, Iterable, Optional
 import heapq
 import numpy as np
