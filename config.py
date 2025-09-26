@@ -3,7 +3,7 @@ from typing import Dict, Set, Tuple
 Coord = Tuple[int, int]
 
 SCENARIOS: Dict[str, Dict[str, object]] = {
-    # 情况一：心形
+    # Case 1：heart shape 2 faults
     "heart": {
         "INIT": {
             1:(-1,1), 2:(1,1),
@@ -21,7 +21,7 @@ SCENARIOS: Dict[str, Dict[str, object]] = {
         "TARGET_FAULT_CENTERS": {3:(0,0), 11:(0,-1)},
     },
 
-    # 情况二：3x3 2 faults
+    # Case 2：3x3 2 faults
     "3x3_2f": {
         "INIT": {
             1: (-1, 1), 2: (0, 1), 3: (1, 1),
@@ -37,7 +37,7 @@ SCENARIOS: Dict[str, Dict[str, object]] = {
         "TARGET_FAULT_CENTERS": {1: (0, 1), 7: (0, 0)},
     },
 
-    # 情况三：3x2 2 faults
+    # Case 3：3x2 2 faults
     "3x2_2f": {
         "INIT": {
             1: (-1, 1), 2: (0, 1), 3: (1, 1),
@@ -51,7 +51,7 @@ SCENARIOS: Dict[str, Dict[str, object]] = {
         "TARGET_FAULT_CENTERS": {2: (0, 1), 6: (0, 0)},
     },
 
-    # 情况四：3x3 空心 2 faults
+    # Case 4：3x3 空心 2 faults
     "3x3_hollow_2f": {
         "INIT": {
             1: (-1, 1), 2: (0, 1), 3: (1, 1),
