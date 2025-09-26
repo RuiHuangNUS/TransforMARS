@@ -7,7 +7,7 @@ from config import INIT, FAULTY, TARGET_GEOMETRY, TARGET_FAULT_CENTERS
 
 Coord = Tuple[int, int]
 
-# ===== 全局常量与度量 =====
+# ===== Global constants and metrics =====
 FOUR_DIR: List[Tuple[int, int]] = [(1,0), (-1,0), (0,1), (0,-1)]
 K1: float = 1
 K2: float = -1
@@ -38,13 +38,13 @@ def _compute_cm_cached(key: Tuple[Tuple[int, ...],
     ids, xs, ys = key
     n = len(ids)
 
-    # 故障索引
+    # Faulty index
     faulty_idx = {i for i, uid in enumerate(ids) if uid in FAULTY}
 
     remaining_idx: Set[int] = set(range(n))
     blocks_idx: List[Set[int]] = []
 
-    # DFS 找 4-连通块
+    # DFS to find 4-connected components
     def dfs(seed: int) -> Set[int]:
         stack = [seed]
         block = set()
@@ -71,7 +71,7 @@ def _compute_cm_cached(key: Tuple[Tuple[int, ...],
         blocks_idx.append(blk)
         remaining_idx -= blk
 
-    # 逐块计算 CM
+    # Compute CM for each block
     cms: List[float] = []
     for blk in blocks_idx:
         blk_ids = tuple(ids[i] for i in blk)
@@ -106,12 +106,10 @@ def is_horizontal_consecutive(cells: Set[Coord]) -> bool:
     return len(ys) == 1 and len(xs) == len(cells) and all(xs[i]+1 == xs[i+1] for i in range(len(xs)-1))
 
 def pick_row_triad_for_goals(pos: Dict[int, Coord], candidates: Set[int], goals: Set[Coord]):
-    # 1) 扫描当前所有候选在同一行的横向三连格
     y_to_agents: Dict[int, List[int]] = {}
     for a in candidates:
         y_to_agents.setdefault(pos[a][1], []).append(a)
     for y, agents in y_to_agents.items():
-        # 以坐标排序寻找三连
         agents_sorted = sorted(agents, key=lambda i: pos[i][0])
         xs = [pos[i][0] for i in agents_sorted]
         for i in range(len(agents_sorted)-2):
@@ -119,14 +117,11 @@ def pick_row_triad_for_goals(pos: Dict[int, Coord], candidates: Set[int], goals:
             xs3 = xs[i:i+3]
             if xs3[0]+1 == xs3[1] and xs3[1]+1 == xs3[2]:
                 cur_cells = {(xs3[0], y), (xs3[1], y), (xs3[2], y)}
-                # 2) 在 goals 里找同一行的横向连续三连格作为目标
                 row_goals = sorted([g for g in goals if g[1] == y], key=lambda c: c[0])
-                # 按滑动窗口找 3 连
                 for j in range(len(row_goals)-2):
                     gx = [row_goals[j+k][0] for k in range(3)]
                     if gx[0]+1 == gx[1] and gx[1]+1 == gx[2]:
                         tgt = {(gx[0], y), (gx[1], y), (gx[2], y)}
-                        # 取目标三连的中心（中间格）作 triad 的 goal_center
                         goal_center = (gx[1], y)
                         return trio, cur_cells, tgt, goal_center
     return None, None, None, None
@@ -248,7 +243,7 @@ def astar_path_triad(pos: Dict[int, Coord], triad_cells: Set[Coord], center_goal
                 _hq.heappush(pq, (fn, v))
     return []
 
-# ===== 基元动作：一步移动 + 记录 =====
+# ===== Primitive action: one-step move + record =====
 def move_one(pos: Dict[int, Coord], agent: int, to: Coord,
              steps: List[Tuple[int, Coord]], frames: List[Dict[int, Coord]],
              cm_history: List[float]):
@@ -266,7 +261,6 @@ def vacate_cell_safe(pos, cell, reserved, faulty_set, steps, frames, cm_history,
     if cell not in occupied(pos):
         return pos, True
 
-    # 允许的 CM 容差（只在清障/摆门动作使用）
     CM_TOL_SWING = max(globals().get("CM_TOL", 0.0), 1e-3)
 
 
@@ -281,7 +275,7 @@ def vacate_cell_safe(pos, cell, reserved, faulty_set, steps, frames, cm_history,
         except Exception:
             return True
 
-    # 找到阻挡者
+    # Find the blocker
     blocker = None
     for a, c in pos.items():
         if c == cell:
@@ -290,17 +284,15 @@ def vacate_cell_safe(pos, cell, reserved, faulty_set, steps, frames, cm_history,
     if blocker is None:
         return pos, True
 
-    # 故障机本体 & 强保留核心：绝不挪
+    # Faulty agent itself & strongly reserved core: never move
     if blocker in reserved:
         return pos, False
 
-    # 判断是否是某个故障机的“唯一支撑”
     def is_unique_support(p, agent):
-        # agent 是否是某个故障机 f 的左右仅有支撑
         ax, ay = p[agent]
         for f in faulty_set:
             fx, fy = p[f]
-            if ay != fy:  # 只看同一行左右支撑
+            if ay != fy:  
                 continue
             left = (fx - 1, fy)
             right = (fx + 1, fy)
@@ -313,10 +305,7 @@ def vacate_cell_safe(pos, cell, reserved, faulty_set, steps, frames, cm_history,
                     return True
         return False
 
-    # 机翼若是唯一支撑时，尝试“补位→再让”
     if is_unique_support(pos, blocker):
-        # 尝试先为对应故障机补上另一侧支撑，再把该机翼侧摆
-        # 找到对应 f
         bx, by = pos[blocker]
         targets = []
         for f in faulty_set:
@@ -324,14 +313,11 @@ def vacate_cell_safe(pos, cell, reserved, faulty_set, steps, frames, cm_history,
             if fy != by:
                 continue
             left, right = (fx - 1, fy), (fx + 1, fy)
-            # 唯一支撑在 left 或 right
             if (bx, by) == left and right not in occupied(pos):
                 targets.append((f, right))
             if (bx, by) == right and left not in occupied(pos):
                 targets.append((f, left))
-        # 挑一个最近健康机去补
         for f, tcell in targets:
-            # 选不在 reserved 的健康机
             candidates = [i for i in pos if i not in faulty_set and i not in reserved and i != blocker]
             candidates.sort(key=lambda i: abs(pos[i][0]-tcell[0]) + abs(pos[i][1]-tcell[1]))
             for h in candidates:
@@ -344,19 +330,15 @@ def vacate_cell_safe(pos, cell, reserved, faulty_set, steps, frames, cm_history,
                 for step in path:
                     pos = move_one(pos, h, step, steps, frames, cm_history)
                 if cm_ok(pos):
-                    # 已补位，再尝试把原唯一支撑侧摆一格
                     break
-            # 补位成功就跳出尝试侧摆
             if any(pos[i] == tcell for i in pos):
                 break
 
-        # 再次判断是否仍然唯一支撑
         if is_unique_support(pos, blocker):
-            return pos, False  # 仍是唯一支撑，放弃清障
+            return pos, False  
 
-    # 尝试把 blocker 侧摆到相邻的空格（优先水平/斜对角），形成“开门”
     bx, by = pos[blocker]
-    # === 更聪明的版本：评估所有候选目标，选择总代价最小的 ===
+    # === Evaluate all candidate targets and select the one with the lowest total cost ===
     bx, by = pos[blocker]
     candidates = [
         (bx + 1, by), (bx - 1, by),
@@ -376,8 +358,8 @@ def vacate_cell_safe(pos, cell, reserved, faulty_set, steps, frames, cm_history,
         if not path:
             continue
 
-        move_cost = len(path)  # 阻挡者走的步数
-        total_cost = move_cost  # 这里可以扩展为 move_cost + 主agent剩余路径代价
+        move_cost = len(path)  
+        total_cost = move_cost  
         if best is None or total_cost < best[0]:
             best = (total_cost, nb, path)
 
