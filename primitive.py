@@ -252,7 +252,6 @@ def move_one(pos: Dict[int, Coord], agent: int, to: Coord,
     new_pos[agent] = to
     steps.append((agent, to))
     frames.append(dict(new_pos))
-    # 记录 CM
     cm_history.append(compute_cm(new_pos))
     METRICS['cell_steps'] += 1
     return new_pos
@@ -299,7 +298,6 @@ def vacate_cell_safe(pos, cell, reserved, faulty_set, steps, frames, cm_history,
             has_left = any((i != f and p[i] == left) for i in p)
             has_right = any((i != f and p[i] == right) for i in p)
             if has_left + has_right == 1:
-                # 唯一支撑是谁？
                 only = left if has_left else right
                 if p[agent] == only:
                     return True
