@@ -29,7 +29,20 @@ source .venv/.venv/bin/activate
 ---
 
 ### 2. Run the program
+Choose the **CASE** in `config.py`.  
+You can modify it directly in **line 5 of `main.py`**:
 
+```python
+CASE = "3x2_2f"
+```
+
+Available options:
+- `"heart"`
+- `"3x2_2f"`
+- `"3x3_2f"`
+- `"3x3_hollow_2f"`
+
+More demos are coming soon...
 ```bash
 python main.py
 ```
@@ -41,4 +54,3 @@ python main.py
 - The results will be written to the output file.  
 - An example output file is included in the repository for reference.
 
-![Example Output](out_with_cm_3x2_2f_OK.gif)
