@@ -88,5 +88,3 @@ def export_gif(frames, faulty, cm_history, path: str, fps: int = 1):
 
     ani = animation.FuncAnimation(fig, draw, frames=len(frames), interval=160, repeat=False)
     ani.save(path, writer="pillow", fps=fps)
-
-
