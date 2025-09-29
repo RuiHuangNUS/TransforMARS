@@ -2,8 +2,6 @@
 
 ## How to Run
 
-## How to Run
-
 ### 1. Set up and activate the environment
 
 ```bash
