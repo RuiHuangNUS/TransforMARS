@@ -67,11 +67,9 @@ def pick_wings_for_fault(pos: Dict[int, Coord], faulty_id: int,ban: Set[int] = f
     fx, fy = pos[faulty_id]
     Lt, Rt = (fx-1, fy), (fx+1, fy)
 
-    # 找出当前就位在左右侧的占位者
     occL = next((i for i, p in pos.items() if p == Lt and i != faulty_id), None)
     occR = next((i for i, p in pos.items() if p == Rt and i != faulty_id), None)
 
-    # 两边都有人 → 直接用现成的
     if occL is not None and occR is not None:
         return occL, occR, Lt, Rt
 
@@ -83,22 +81,19 @@ def pick_wings_for_fault(pos: Dict[int, Coord], faulty_id: int,ban: Set[int] = f
         return cands[0] if cands else None
 
     if occL is not None:
-        # 左侧已有 → 固定左侧，只为右侧招一个
         L = occL
         R = choose_for(Rt, banned={faulty_id, occL})
         if R is None:
-            R = occL  # 极端退化：实在没人可用才允许挪
+            R = occL 
         return L, R, Lt, Rt
 
     if occR is not None:
-        # 右侧已有 → 固定右侧，只为左侧招一个
         R = occR
         L = choose_for(Lt, banned={faulty_id, occR})
         if L is None:
             L = occR
         return L, R, Lt, Rt
 
-    # 两侧都空 → 分别各自选最近，且不重复
     healthy.sort(key=lambda i: (abs(pos[i][1] - fy), abs(pos[i][0] - Lt[0]) + abs(pos[i][1] - Lt[1]), i))
     L = healthy[0]
     healthy2 = [i for i in healthy if i != L]
@@ -131,11 +126,10 @@ def ensure_triad_corridor(pos: Dict[int, Coord], trio: List[int], goal_center: C
     def clear_band(center_xy):
         ux, uy = center_xy
         band = {(ux - 1, uy), (ux, uy), (ux + 1, uy)}
-        triad_core = set(trio)  # 当前三联体成员
+        triad_core = set(trio)  
 
-        # ------- 1) 收集阻挡者，并按“就近可填目标距离”排序 -------
+        # 1) Path clearance
         occ_now = occupied(pos)
-        # 过滤出可用的目标格（不能是走廊三格，不能是任一101最终三格）
         usable_goals = [
             g for g in list(future_goals)
             if g not in occ_now and g not in band and g not in reserved_triad_targets
@@ -148,28 +142,22 @@ def ensure_triad_corridor(pos: Dict[int, Coord], trio: List[int], goal_center: C
             owner = next((a for a, c in pos.items() if c == cell), None)
             if owner is None or owner in triad_core:
                 continue
-            # 该阻挡者到最近“可用目标格”的距离（若没有可用目标则置大）
             if usable_goals:
                 dmin = min(manhattan(pos[owner], g) for g in usable_goals)
             else:
                 dmin = 10 ** 9
-            # 二级排序：同距时优先同一行的、再按 agent id
             same_row_bias = 0 if usable_goals and any(g[1] == uy for g in usable_goals) else 1
             blockers.append((dmin, same_row_bias, owner, cell))
 
-        # 没有阻挡者则返回
         if not blockers:
             return
 
-        blockers.sort(key=lambda t: (t[0], t[1], t[2]))  # 距离优先 → 同行优先 → id 小优先
+        blockers.sort(key=lambda t: (t[0], t[1], t[2])) 
 
-        # ------- 2) 逐个按优先级清障（内部逻辑保持你原来的三步：派填 → 退让 → 螺旋外扩）-------
         for _, _, owner, cell in blockers:
-            # 可能在清前面人时已被挪走
             if pos.get(owner, None) != cell:
                 continue
 
-            # （a）唯一支撑保护：若 owner 是该故障机的唯一左右支撑，先补另一侧再动
             fx0, fy0 = pos[trio[1]]
             occ_now = occupied(pos)
             if pos[owner] in {(fx0 - 1, fy0), (fx0 + 1, fy0)}:
@@ -182,18 +170,17 @@ def ensure_triad_corridor(pos: Dict[int, Coord], trio: List[int], goal_center: C
                     )
                     pos.clear();
                     pos.update(pos2)
-                    # 若仍是唯一支撑，就先跳过该阻挡者，交由后续中心推进再处理
+
                     occ_now = occupied(pos)
                     if pos.get(owner, None) in {(fx0 - 1, fy0), (fx0 + 1, fy0)} and other_side not in occ_now:
-                        continue  # 仍不可动
+                        continue  
 
-            # 每次都重新计算当前可用目标（避免被前面的人占用）
             occ_now = occupied(pos)
             usable_goals = [
                 g for g in list(future_goals)
                 if g not in occ_now and g not in band and g not in reserved_triad_targets
             ]
-            # 优先：把阻挡者直接派去填充一个目标格（同一行优先，其次距离近）
+            # Path clearance relocation rule
             moved = False
             if usable_goals:
                 usable_goals.sort(key=lambda g: (abs(g[1] - uy), manhattan(pos[owner], g)))
@@ -207,13 +194,12 @@ def ensure_triad_corridor(pos: Dict[int, Coord], trio: List[int], goal_center: C
                         p2 = move_one(p2, owner, step_cell, steps, frames, cm_history)
                     pos.clear();
                     pos.update(p2)
-                    future_goals.discard(tgt)  # 目标被占用后从池中移除
+                    future_goals.discard(tgt)  
                     moved = True
                     break
             if moved:
                 continue
 
-            # 退一步：就近疏散（仍避免占用任何 101 的最终三格）
             occ_now = occupied(pos)
             candidates = []
             for dx in [-2, -3, -4,-5, 2, 3, 4,5]:
@@ -243,7 +229,6 @@ def ensure_triad_corridor(pos: Dict[int, Coord], trio: List[int], goal_center: C
             if moved:
                 continue
 
-            # 最后：螺旋外扩寻找可落位点（同样避开 101 最终三格）
             radius = 6
             found = False
             for r in range(2, radius + 1):
@@ -279,7 +264,6 @@ def ensure_triad_corridor(pos: Dict[int, Coord], trio: List[int], goal_center: C
     for cen in centers:
         clear_band(cen)
 
-# ===== 刚体应用/单机寻径（复用老接口，便于统计） =====
 def route_and_move(pos, agent, goal, steps, frames, cm_history):
     blocked = occupied(pos) - {pos[agent]}
     path = astar_path_single(pos, pos[agent], goal, blocked)
@@ -293,7 +277,7 @@ def route_and_move(pos, agent, goal, steps, frames, cm_history):
 def triad_apply_path(pos: Dict[int, Coord], trio: List[int], triad_path: List[Set[Coord]],
                      steps, frames, cm_history):
     for cells in triad_path:
-        cells_sorted = sorted(list(cells), key=lambda c: c[0])  # 横向：按 x 排序
+        cells_sorted = sorted(list(cells), key=lambda c: c[0]) 
         mapping = {trio[0]: cells_sorted[0], trio[1]: cells_sorted[1], trio[2]: cells_sorted[2]}
         new_pos = dict(pos)
         for a, t in mapping.items():
@@ -311,23 +295,20 @@ def plan_all(init: Dict[int, Coord], faulty: Set[int],
     pos = dict(init)
     steps: List[Tuple[int, Coord]] = []
     frames: List[Dict[int, Coord]] = [dict(pos)]
-    cm_history: List[float] = [compute_cm(pos)]  # 记录初始帧 CM
+    cm_history: List[float] = [compute_cm(pos)] 
 
-    # 预支撑：保证每个故障都有至少一侧邻居
     for f in faulty:
         pos = ensure_faulty_supported(pos, f, reserved=set(), steps=steps, frames=frames, cm_history=cm_history)
 
     triads: List[List[int]] = []
-    # 1) 自动形成三联体（在形成过程中，保持支撑不中断）
+    # 1) construct VMCS
     for f in faulty:
         L, R, Lt, Rt = pick_wings_for_fault(pos, f)
         seq = sorted([(L, Lt), (R, Rt)], key=lambda p: manhattan(pos[p[0]], p[1]))
         k = 0
         while k < len(seq):
             agent, goal = seq[k]
-            # 若目标已被占
             if goal in occupied(pos) and pos[agent] != goal:
-                # 如果占用者是“另一侧的翼”，先把另一侧先执行（调序）
                 other = seq[1 - k][0] if len(seq) == 2 else None
                 occ_id = None
                 for a, c in pos.items():
@@ -362,7 +343,7 @@ def plan_all(init: Dict[int, Coord], faulty: Set[int],
 
         triads.append([L, f, R])
 
-    # 2) 三联体刚体移动到目标中心（先开廊，后A*）
+    # 2) Fauty units transfer: Move VMCS 
     for trio in triads:
         f = trio[1]
         fy = pos[f][1]
@@ -371,8 +352,6 @@ def plan_all(init: Dict[int, Coord], faulty: Set[int],
         goal_center = target_fault_centers[f]
         if center_of_triad(triad_cells) == goal_center:
             continue
-
-        # 在 plan_all(...)，调用 ensure_triad_corridor 之前加入：
 
         def triad_target_triplet(center: Coord, row_y: int) -> Set[Coord]:
             cx, cy = center
@@ -400,7 +379,7 @@ def plan_all(init: Dict[int, Coord], faulty: Set[int],
         if len(triad_path) > 0:
             pos = triad_apply_path(pos, trio, triad_path, steps, frames, cm_history)
 
-    # 3) 形状复原（非三联体成员就近填充） —— 稳健版
+    # 3) Normal units transfer
     triad_cells_all: Set[Coord] = set()
     triad_members: Set[int] = set()
     for trio in triads:
