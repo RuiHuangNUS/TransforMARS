@@ -1,0 +1,4 @@
+cell_steps=8
+move_ops=1
+disassemble=1
+assemble=1
