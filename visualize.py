@@ -84,7 +84,7 @@ def export_gif(frames, faulty, cm_history, path: str, fps: int = 1):
             ax.text(x+0.08, y+0.08, f"{idx}", fontsize=8, color=color)
         ax.set_xlim(min(xs)-2, max(xs)+2); ax.set_ylim(min(ys)-2, max(ys)+2)
         ax.set_xticks([]); ax.set_yticks([])
-        ax.set_title(f"Step {i} | CM(ACAI) = {display_cm[i]:.6f}", fontsize=9)
+        ax.set_title(f"Step {i}", fontsize=9)
 
     ani = animation.FuncAnimation(fig, draw, frames=len(frames), interval=160, repeat=False)
     ani.save(path, writer="pillow", fps=fps)

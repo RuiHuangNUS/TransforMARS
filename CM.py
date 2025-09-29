@@ -151,7 +151,7 @@ def main(error_id, x_position_list, y_position_list):
     if -1e-10 < ACAI < 1e-10:
         ACAI = 0
     
-    print("ACAI:", ACAI)
+    print("CM:", ACAI)
     
     # End timing
     end_time = time.time()
