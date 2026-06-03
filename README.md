@@ -2,6 +2,10 @@
 
 Please find out more details in our paper: ["TransforMARS: Fault-Tolerant Self-Reconfiguration for Arbitrarily Shaped Modular Aerial Robot Systems"](https://arxiv.org/abs/2509.14025)
 
+Video:
+
+Bilibili: https://www.bilibili.com/video/BV1P4Vh6AEaL/
+
 ## How to Run
 
 ### 1. Set up and activate the environment
