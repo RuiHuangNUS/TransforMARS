@@ -1,0 +1,28 @@
+diff --git a/primitive.py b/primitive.py
+index 23ca9ce..9d136c4 100644
+--- a/primitive.py
++++ b/primitive.py
+@@ -11,7 +11,6 @@ Coord = Tuple[int, int]
+ FOUR_DIR: List[Tuple[int, int]] = [(1,0), (-1,0), (0,1), (0,-1)]
+ K1: float = 1
+ K2: float = -1
+-CM_TARGET = 3
+ 
+ CM_TOL: float = 1e-9
+ CM_ZERO_TOL: float = 1e-3
+@@ -89,6 +88,15 @@ def _compute_cm_cached(key: Tuple[Tuple[int, ...],
+ def compute_cm(pos: Dict[int, Coord]) -> float:
+     return _compute_cm_cached(_cm_key_from_pos(pos))
+ 
++def target_cm() -> float:
++    """CM of the target configuration, the reference value of eq. (5b)."""
++    pos = dict(TARGET_FAULT_CENTERS)
++    healthy = sorted(set(INIT) - set(FAULTY))
++    pos.update(zip(healthy, sorted(set(TARGET_GEOMETRY) - set(pos.values()))))
++    return compute_cm(pos)
++
++CM_TARGET = target_cm()
++
+ def occupied(pos: Dict[int, Coord]) -> Set[Coord]:
+     return set(pos.values())
+ 
